@@ -190,6 +190,13 @@ Declare resource requirements:
 }
 ```
 
+#### What is enforced today
+
+- `env` is enforced: an app process only receives the environment variables it declares.
+- `fs` and `network` declarations are informational. They are **not** used to grant access, because an app's manifest is written by the app's author.
+- Instead, the supervisor confines every app with the Node.js permission model (see [Process Supervision](./process-supervision.md#confinement)). An app can read its own directory and installed dependencies, and can read and write only its own data directory (which is also its `HOME` and `TMPDIR`). Extra paths, child processes, worker threads and native addons must be granted by the owner.
+- Network access is all-or-nothing: an app that can reach the kernel socket can reach any host. `network.hosts` is not enforced.
+
 ### Security Capabilities
 
 Security settings:
@@ -206,6 +213,9 @@ Security settings:
 ```
 
 #### Trust Levels
+
+!!! warning "Not implemented"
+`sandboxed` and `trustLevel` are reserved fields. The kernel does not read them yet, and every app is confined in the same way regardless of what it declares.
 
 | Level       | Description              | Access             |
 | ----------- | ------------------------ | ------------------ |

@@ -200,9 +200,24 @@ Each app runs in its own process:
 | Benefit                 | Description                                   |
 | ----------------------- | --------------------------------------------- |
 | **Fault Isolation**     | App crash doesn't affect kernel or other apps |
-| **Memory Protection**   | Apps can't access each other's memory         |
+| **Memory Protection**   | Separate address spaces (same OS user)        |
 | **Resource Accounting** | Per-app CPU/memory tracking                   |
 | **Independent Updates** | Update one app without stopping others        |
+
+### Confinement
+
+By default the supervisor starts each app with the Node.js permission model (`--permission`). The app may:
+
+- read its own directory, the `node_modules` directories Node searches from it, and the packages they link to;
+- read and write its own data directory, `<stateDir>/app-data/<app>`, which is also its `HOME` and `TMPDIR` (`OPENCLAWOS_APP_DATA_DIR` points to it);
+- connect to the network. On Node 25 and later the kernel socket needs `--allow-net`, which allows every host; earlier versions do not restrict network access at all.
+
+Everything else on disk, child processes, worker threads and native addons are denied unless the owner grants them through `AppProcessConfig.grants`. Grants are never taken from the app's own manifest.
+
+If the Node.js runtime has no `--permission` support, the supervisor refuses to start apps. To run apps without confinement anyway, start the gateway with `OPENCLAWOS_UNCONFINED_APPS=1` (or pass `permissionModel: "off"` to `AppSupervisor`). This prints a warning, because every app then has your user's full access.
+
+!!! warning "This is a seat belt, not a sandbox"
+The Node.js documentation states that the permission model does not protect against malicious code. Apps still run as your OS user, and network access is not restricted per host. Only install apps you trust.
 
 ## Monitoring
 

@@ -28,6 +28,15 @@ export {
   type RestartPolicy,
   type SupervisorEvents,
 } from "./supervisor/supervisor.js";
+export {
+  detectConfinementSupport,
+  planConfinement,
+  resolveCodeReadPaths,
+  type ConfinementGrants,
+  type ConfinementPlan,
+  type ConfinementSupport,
+  type PermissionModelMode,
+} from "./supervisor/confinement.js";
 
 // App Registry
 export {

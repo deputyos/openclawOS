@@ -9,6 +9,13 @@ import { fork, type ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs/promises";
 import path from "node:path";
+import {
+  detectConfinementSupport,
+  planConfinement,
+  stripPermissionFlags,
+  type ConfinementGrants,
+  type PermissionModelMode,
+} from "./confinement.js";
 
 export interface SupervisorOptions {
   /** Directory containing app packages */
@@ -21,6 +28,13 @@ export interface SupervisorOptions {
   defaultMaxRestarts?: number;
   /** Default delay between restarts in ms */
   defaultRestartDelay?: number;
+  /**
+   * Confine app processes with the Node.js permission model (default "enforce").
+   * "off" runs apps with the gateway user's full filesystem and network access.
+   */
+  permissionModel?: PermissionModelMode;
+  /** Root directory for per-app data directories (default: <socket dir>/app-data) */
+  appDataDir?: string;
 }
 
 export type RestartPolicy = "always" | "on-failure" | "never";
@@ -34,6 +48,8 @@ export interface AppProcessConfig {
   restartDelay: number;
   /** Additional environment variables */
   env?: Record<string, string>;
+  /** Owner-granted exceptions to app confinement */
+  grants?: ConfinementGrants;
 }
 
 export type AppStatus = "starting" | "running" | "stopping" | "stopped" | "crashed" | "restarting";
@@ -63,6 +79,7 @@ export interface SupervisorEvents {
 export class AppSupervisor extends EventEmitter<SupervisorEvents> {
   private apps = new Map<string, AppProcess>();
   private stopping = false;
+  private warnedUnconfined = false;
 
   constructor(private options: SupervisorOptions) {
     super();
@@ -91,16 +108,43 @@ export class AppSupervisor extends EventEmitter<SupervisorEvents> {
       maxRestarts: config?.maxRestarts ?? this.options.defaultMaxRestarts ?? 5,
       restartDelay: config?.restartDelay ?? this.options.defaultRestartDelay ?? 1000,
       env: config?.env,
+      grants: config?.grants,
     };
 
     // Build filtered environment variables
     // Only pass env vars explicitly declared in manifest to prevent secret leakage
     const filteredEnv = this.buildFilteredEnv(manifest, processConfig.env);
 
+    // Confine the app: own code and dependencies readable, own data directory writable.
+    let execArgv: string[] | undefined;
+    if ((this.options.permissionModel ?? "enforce") === "enforce") {
+      const plan = await planConfinement({
+        appId,
+        appDir,
+        dataRoot:
+          this.options.appDataDir ?? path.join(path.dirname(this.options.socketPath), "app-data"),
+        support: detectConfinementSupport(),
+        grants: processConfig.grants,
+      });
+      execArgv = [...stripPermissionFlags(process.execArgv), ...plan.execArgv];
+      filteredEnv.HOME = plan.dataDir;
+      filteredEnv.TMPDIR = plan.tmpDir;
+      filteredEnv.OPENCLAWOS_APP_DATA_DIR = plan.dataDir;
+      delete filteredEnv.NODE_OPTIONS;
+    } else if (!this.warnedUnconfined) {
+      this.warnedUnconfined = true;
+      process.emitWarning(
+        'OpenClawOS apps are running unconfined (permissionModel: "off"): every app has the ' +
+          "gateway user's full filesystem and network access.",
+        { code: "OPENCLAWOS_UNCONFINED_APPS" },
+      );
+    }
+
     // Fork the process
     const child = fork(entryPoint, [], {
       cwd: appDir,
       env: filteredEnv,
+      ...(execArgv ? { execArgv } : {}),
       stdio: ["pipe", "pipe", "pipe", "ipc"],
       detached: false,
     });
