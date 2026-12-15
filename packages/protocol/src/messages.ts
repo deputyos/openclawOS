@@ -97,7 +97,17 @@ export type IPCErrorCode =
 /** app.register - Register an app with the kernel */
 export interface AppRegisterParams {
   manifest: import("./manifest.js").PackageManifest;
+  /**
+   * One-time secret proving the app was started by the kernel's supervisor.
+   * Apps get it over the Node fork IPC channel (see SPAWN_TOKEN_REQUEST).
+   */
+  spawnToken?: string;
 }
+
+/** Sent by an app over the fork IPC channel to ask its supervisor for its spawn token */
+export const SPAWN_TOKEN_REQUEST = "openclawos.spawn-token.request";
+/** Supervisor reply on the fork IPC channel: { type: SPAWN_TOKEN_RESPONSE, token } */
+export const SPAWN_TOKEN_RESPONSE = "openclawos.spawn-token.response";
 
 export interface AppRegisterResult {
   /** Assigned app ID (may differ from manifest if collision) */

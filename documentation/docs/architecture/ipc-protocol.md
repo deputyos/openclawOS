@@ -96,10 +96,15 @@ interface IPCStream {
 
 Register an app with the kernel. Must be called first.
 
+Only processes started by the kernel's supervisor can register. When the supervisor forks an app it issues a one-time spawn token. The app asks for it over the Node fork IPC channel (`process.send({ type: "openclawos.spawn-token.request" })`; the reply is `{ type: "openclawos.spawn-token.response", token }`) and sends it as `spawnToken`. The SDK's `KernelClient` does this for you.
+
+The kernel registers the app with the manifest the supervisor spawned, not the one in the request. The request's `manifest.id` must match it. A spawn token can back only one live connection at a time; it stops working when the process exits.
+
 ```typescript
 // Request
 {
   manifest: PackageManifest;
+  spawnToken: string; // From the supervisor, over the fork IPC channel
 }
 
 // Response

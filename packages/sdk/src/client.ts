@@ -15,6 +15,7 @@ import type {
   PackageManifest,
   AppRegisterResult,
 } from "@openclawos/protocol";
+import { SPAWN_TOKEN_REQUEST, SPAWN_TOKEN_RESPONSE } from "@openclawos/protocol";
 import { EventEmitter } from "node:events";
 import net from "node:net";
 
@@ -74,6 +75,7 @@ export class KernelClient extends EventEmitter<KernelClientEvents> {
   private registered = false;
   private appId: string | null = null;
   private token: string | null = null;
+  private spawnToken: string | null = null;
   private reconnectAttempts = 0;
 
   constructor(options: KernelClientOptions = {}) {
@@ -160,11 +162,55 @@ export class KernelClient extends EventEmitter<KernelClientEvents> {
 
   /** Register this app with the kernel */
   async register(manifest: PackageManifest): Promise<AppRegisterResult> {
-    const result = await this.call("app.register", { manifest });
+    const spawnToken = await this.requestSpawnToken();
+    const result = await this.call("app.register", {
+      manifest,
+      ...(spawnToken ? { spawnToken } : {}),
+    });
     this.appId = result.appId;
     this.token = result.token;
     this.registered = true;
     return result;
+  }
+
+  /**
+   * Ask the supervisor that forked this process for its spawn token, over the
+   * Node fork IPC channel. Returns null when the process was not forked.
+   */
+  private async requestSpawnToken(): Promise<string | null> {
+    if (this.spawnToken) {
+      return this.spawnToken;
+    }
+    if (typeof process.send !== "function" || !process.connected) {
+      return null;
+    }
+
+    const token = await new Promise<string | null>((resolve) => {
+      const onMessage = (message: unknown) => {
+        if (
+          message &&
+          typeof message === "object" &&
+          (message as { type?: unknown }).type === SPAWN_TOKEN_RESPONSE &&
+          typeof (message as { token?: unknown }).token === "string"
+        ) {
+          cleanup();
+          resolve((message as { token: string }).token);
+        }
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        resolve(null);
+      }, this.options.connectTimeout);
+      const cleanup = () => {
+        clearTimeout(timer);
+        process.off("message", onMessage);
+      };
+      process.on("message", onMessage);
+      process.send!({ type: SPAWN_TOKEN_REQUEST });
+    });
+
+    this.spawnToken = token;
+    return token;
   }
 
   /** Signal that this app is ready to receive traffic */

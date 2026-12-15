@@ -36,12 +36,18 @@ import type {
 } from "@openclawos/protocol";
 import type { CapabilityTracker } from "../registry/capabilities.js";
 import type { AppRegistry } from "../registry/registry.js";
+import type { SpawnAuthority } from "../supervisor/spawn-authority.js";
 import type { IPCMethodHandler } from "./connection.js";
 import type { IPCServer } from "./server.js";
 
 export interface HandlerDependencies {
   registry: AppRegistry;
   capabilities: CapabilityTracker;
+  /**
+   * Verifies that `app.register` comes from a process the supervisor spawned.
+   * Use `supervisor.spawnAuthority`. Without it every registration is refused.
+   */
+  spawnAuthority?: Pick<SpawnAuthority, "verify" | "bind" | "unbind">;
   // These will be injected from the gateway when integrated
   getConfig?: (path?: string) => unknown;
   getSession?: (key: string) => unknown;
@@ -89,17 +95,41 @@ export function registerCoreHandlers(server: IPCServer, deps: HandlerDependencie
 
 function handleAppRegister(deps: HandlerDependencies): IPCMethodHandler {
   return async (_appId, params, conn): Promise<AppRegisterResult> => {
-    const { manifest } = params as AppRegisterParams;
+    const { manifest, spawnToken } = (params || {}) as AppRegisterParams;
 
     // Validate manifest
     if (!manifest || typeof manifest !== "object") {
       throw new Error("Invalid manifest");
     }
 
-    const pkg = manifest;
-    if (!pkg.id || !pkg.type || !pkg.protocol?.version) {
+    if (!manifest.id || !manifest.type || !manifest.protocol?.version) {
       throw new Error("Missing required manifest fields: id, type, protocol.version");
     }
+
+    if (conn.appId) {
+      throw new Error("Connection is already registered");
+    }
+
+    // Only processes started by the supervisor can register, and only as the app
+    // they were spawned as. Identity and capabilities come from the spawned manifest.
+    const ticket = deps.spawnAuthority?.verify(spawnToken);
+    if (!ticket) {
+      throw new Error("App registration refused: not started by the kernel supervisor");
+    }
+    if (ticket.appId !== manifest.id) {
+      throw new Error("App registration refused: manifest id does not match the spawned app");
+    }
+    const spawnSecret = spawnToken as string;
+    if (!deps.spawnAuthority!.bind(spawnSecret)) {
+      throw new Error(`App registration refused: ${ticket.appId} is already connected`);
+    }
+    if (conn.closed) {
+      deps.spawnAuthority!.unbind(spawnSecret);
+      throw new Error("Connection closed during registration");
+    }
+    conn.once("close", () => deps.spawnAuthority?.unbind(spawnSecret));
+
+    const pkg = ticket.manifest;
 
     // Generate token for authentication
     const token = crypto.randomUUID();

@@ -1,0 +1,11 @@
+{
+  "id": "@openclawos/identity-fixture",
+  "name": "Identity fixture",
+  "version": "0.1.0",
+  "type": "app",
+  "main": "index.mjs",
+  "protocol": { "version": "1.0" },
+  "capabilities": {
+    "channels": { "provides": ["echo"] }
+  }
+}

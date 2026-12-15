@@ -4,11 +4,16 @@
  * Manages app process lifecycle: spawning, monitoring, restarting, and graceful shutdown.
  */
 
-import type { PackageManifest } from "@openclawos/protocol";
+import {
+  SPAWN_TOKEN_REQUEST,
+  SPAWN_TOKEN_RESPONSE,
+  type PackageManifest,
+} from "@openclawos/protocol";
 import { fork, type ChildProcess } from "node:child_process";
 import { EventEmitter } from "node:events";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { SpawnAuthority } from "./spawn-authority.js";
 
 export interface SupervisorOptions {
   /** Directory containing app packages */
@@ -21,6 +26,11 @@ export interface SupervisorOptions {
   defaultMaxRestarts?: number;
   /** Default delay between restarts in ms */
   defaultRestartDelay?: number;
+  /**
+   * Issues the per-process secrets that `app.register` checks. Pass the same
+   * instance to `registerCoreHandlers`. A private one is created if omitted.
+   */
+  spawnAuthority?: SpawnAuthority;
 }
 
 export type RestartPolicy = "always" | "on-failure" | "never";
@@ -62,10 +72,15 @@ export interface SupervisorEvents {
 
 export class AppSupervisor extends EventEmitter<SupervisorEvents> {
   private apps = new Map<string, AppProcess>();
+  private spawnTokens = new Map<string, string>();
   private stopping = false;
+
+  /** Authority that `registerCoreHandlers` must use to verify `app.register` */
+  readonly spawnAuthority: SpawnAuthority;
 
   constructor(private options: SupervisorOptions) {
     super();
+    this.spawnAuthority = options.spawnAuthority ?? new SpawnAuthority();
   }
 
   /**
@@ -118,6 +133,27 @@ export class AppSupervisor extends EventEmitter<SupervisorEvents> {
     };
 
     this.apps.set(appId, app);
+
+    // Issue the secret this process must present in app.register. It is handed over
+    // only through the private fork IPC channel, never through env or argv.
+    this.revokeSpawnToken(appId);
+    const spawnToken = this.spawnAuthority.issue(manifest);
+    this.spawnTokens.set(appId, spawnToken);
+    child.on("message", (message: unknown) => {
+      if (
+        message &&
+        typeof message === "object" &&
+        (message as { type?: unknown }).type === SPAWN_TOKEN_REQUEST &&
+        child.connected
+      ) {
+        child.send({ type: SPAWN_TOKEN_RESPONSE, token: spawnToken });
+      }
+    });
+    child.once("exit", () => {
+      if (this.spawnTokens.get(appId) === spawnToken) {
+        this.revokeSpawnToken(appId);
+      }
+    });
 
     // Handle process events
     this.setupProcessHandlers(app, child);
@@ -288,6 +324,14 @@ export class AppSupervisor extends EventEmitter<SupervisorEvents> {
     }
 
     return env;
+  }
+
+  private revokeSpawnToken(appId: string): void {
+    const token = this.spawnTokens.get(appId);
+    if (token) {
+      this.spawnAuthority.revoke(token);
+      this.spawnTokens.delete(appId);
+    }
   }
 
   private setupProcessHandlers(app: AppProcess, child: ChildProcess): void {
