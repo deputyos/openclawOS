@@ -232,6 +232,18 @@ See [UI Contributions](../developing-apps/ui-contributions.md) for detailed docu
 }
 ```
 
+#### config
+
+```json
+{
+  "config": {
+    "read": ["myapp"]
+  }
+}
+```
+
+Extra top-level config sections the app may read with `config.get`. The app can always read `channels.<id>` for the channels it provides and `apps.<name>` for itself. Core gateway sections (`models`, `auth`, `gateway`, `channels`, `agents`, `plugins` and the rest) are ignored here, so an app can never read them.
+
 #### resources
 
 ```json

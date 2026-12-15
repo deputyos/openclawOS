@@ -27,6 +27,9 @@ export interface PackageCapabilities {
   /** Agent capabilities (for Agent Templates) */
   agent?: AgentCapabilities;
 
+  /** Config sections the app may read through config.get */
+  config?: ConfigCapabilities;
+
   /** Resource requirements */
   resources?: ResourceCapabilities;
 
@@ -152,6 +155,19 @@ export interface AgentBehaviorConfig {
   sandboxed?: boolean;
   /** Maximum conversation turns */
   maxTurns?: number;
+}
+
+// =============================================================================
+// Config Capabilities
+// =============================================================================
+
+export interface ConfigCapabilities {
+  /**
+   * Extra top-level config sections the app may read (for example "lobster").
+   * Core gateway sections (models, auth, gateway, channels, ...) are never readable
+   * this way; an app always reads channels.<id> for the channels it provides and apps.<name>.
+   */
+  read?: string[];
 }
 
 // =============================================================================

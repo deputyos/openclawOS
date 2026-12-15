@@ -9,6 +9,9 @@
     "version": "1.0"
   },
   "capabilities": {
+    "config": {
+      "read": ["voice-call"]
+    },
     "tools": {
       "provides": ["voice_call", "voice_hangup", "voice_transfer"]
     },

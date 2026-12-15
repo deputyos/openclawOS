@@ -38,6 +38,7 @@ import type { CapabilityTracker } from "../registry/capabilities.js";
 import type { AppRegistry } from "../registry/registry.js";
 import type { IPCMethodHandler } from "./connection.js";
 import type { IPCServer } from "./server.js";
+import { readScopedConfig } from "./config-scope.js";
 
 export interface HandlerDependencies {
   registry: AppRegistry;
@@ -392,8 +393,13 @@ function handleConfigGet(deps: HandlerDependencies): IPCMethodHandler {
 
     const { path } = (params || {}) as ConfigGetParams;
 
+    const manifest = deps.registry.getManifest(appId);
+    if (!manifest) {
+      throw new Error("App not registered");
+    }
+
     if (deps.getConfig) {
-      const value = deps.getConfig(path);
+      const value = readScopedConfig(manifest, path, deps.getConfig);
       return { value };
     }
 

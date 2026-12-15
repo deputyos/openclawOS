@@ -9,6 +9,9 @@
     "version": "1.0"
   },
   "capabilities": {
+    "config": {
+      "read": ["open-prose"]
+    },
     "tools": {
       "provides": ["prose_edit", "prose_rewrite", "prose_summarize", "prose_expand"]
     }

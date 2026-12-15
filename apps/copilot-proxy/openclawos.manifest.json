@@ -9,6 +9,9 @@
     "version": "1.0"
   },
   "capabilities": {
+    "config": {
+      "read": ["copilot-proxy"]
+    },
     "gateway": {
       "methods": ["proxy_request"]
     },

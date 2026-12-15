@@ -18,6 +18,8 @@ export {
 
 export { registerCoreHandlers, type HandlerDependencies } from "./ipc/handlers.js";
 
+export { CORE_CONFIG_ROOTS, resolveConfigScope, readScopedConfig } from "./ipc/config-scope.js";
+
 // Process Supervisor
 export {
   AppSupervisor,

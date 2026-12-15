@@ -25,7 +25,7 @@ export class DiagnosticsApp extends OpenClawApp {
 
   protected async setup(): Promise<void> {
     // Get config from kernel
-    const kernelConfig = await this.kernel.getConfig("diagnostics");
+    const kernelConfig = await this.kernel.getConfig("apps.diagnostics");
     this.config = (kernelConfig || {}) as DiagnosticsAppConfig;
 
     // Check if diagnostics are enabled
