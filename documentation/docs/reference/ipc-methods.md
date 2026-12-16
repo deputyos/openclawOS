@@ -202,7 +202,15 @@ Return result for intercepting hook.
 
 ### config.get
 
-Get configuration value.
+Get a configuration value from the app's own part of the config.
+
+An app can only read:
+
+- `channels.<id>` for each channel in `capabilities.channels.provides`
+- `apps.<name>`, where `<name>` is the manifest `id` without its npm scope (for example `apps.diagnostics`)
+- extra top-level sections listed in `capabilities.config.read`, unless they are core gateway sections such as `models`, `auth`, `gateway`, `channels` or `agents`
+
+Any other path returns an error. With no `path`, the response contains only the sections above.
 
 **Request:**
 

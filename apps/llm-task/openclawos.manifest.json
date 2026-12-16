@@ -9,6 +9,9 @@
     "version": "1.0"
   },
   "capabilities": {
+    "config": {
+      "read": ["llm-task"]
+    },
     "tools": {
       "provides": ["execute_task", "list_tasks", "cancel_task"]
     }
