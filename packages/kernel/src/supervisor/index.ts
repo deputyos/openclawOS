@@ -13,3 +13,4 @@ export {
   type RestartPolicy,
   type SupervisorEvents,
 } from "./supervisor.js";
+export { SpawnAuthority, type SpawnTicket } from "./spawn-authority.js";

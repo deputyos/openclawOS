@@ -6,13 +6,14 @@ Complete reference for all kernel IPC methods.
 
 ### app.register
 
-Register an app with the kernel.
+Register an app with the kernel. Only apps started by the kernel's supervisor can register: see [IPC protocol](../architecture/ipc-protocol.md#appregister) for how the spawn token is delivered.
 
 **Request:**
 
 ```typescript
 {
   manifest: PackageManifest;
+  spawnToken: string;
 }
 ```
 

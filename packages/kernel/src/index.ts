@@ -29,6 +29,8 @@ export {
   type SupervisorEvents,
 } from "./supervisor/supervisor.js";
 
+export { SpawnAuthority, type SpawnTicket } from "./supervisor/spawn-authority.js";
+
 // App Registry
 export {
   AppRegistry,

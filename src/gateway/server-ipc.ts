@@ -76,9 +76,11 @@ export async function initIPCIntegration(
     IPCServer: new (opts: { socketPath: string }) => IPCServerLike;
     AppRegistry: new () => AppRegistryLike;
     CapabilityTracker: new () => CapabilityTrackerLike;
+    SpawnAuthority: new () => unknown;
     AppSupervisor: new (opts: {
       appsDir: string;
       socketPath: string;
+      spawnAuthority?: unknown;
       onAppStart?: (appId: string) => void;
       onAppStop?: (appId: string, code: number | null) => void;
       onAppError?: (appId: string, error: Error) => void;
@@ -88,6 +90,7 @@ export async function initIPCIntegration(
       deps: {
         registry: AppRegistryLike;
         capabilities: CapabilityTrackerLike;
+        spawnAuthority?: unknown;
         getConfig: (path?: string) => unknown;
         queueAgent: (params: {
           sessionKey: string;
@@ -106,7 +109,14 @@ export async function initIPCIntegration(
     return null;
   }
 
-  const { IPCServer, AppRegistry, CapabilityTracker, AppSupervisor, registerCoreHandlers } = kernel;
+  const {
+    IPCServer,
+    AppRegistry,
+    CapabilityTracker,
+    SpawnAuthority,
+    AppSupervisor,
+    registerCoreHandlers,
+  } = kernel;
 
   // Create socket path
   const runDir = path.join(stateDir, "run");
@@ -117,11 +127,14 @@ export async function initIPCIntegration(
   const ipcServer = new IPCServer({ socketPath });
   const appRegistry = new AppRegistry();
   const capabilities = new CapabilityTracker();
+  // Shared by the supervisor (issues a secret per spawned app) and app.register (checks it)
+  const spawnAuthority = new SpawnAuthority();
 
   // Register core handlers
   registerCoreHandlers(ipcServer, {
     registry: appRegistry,
     capabilities,
+    spawnAuthority,
     getConfig: (configPath?: string) => {
       if (!configPath) {
         return getConfig();
@@ -145,6 +158,7 @@ export async function initIPCIntegration(
   const supervisor = new AppSupervisor({
     appsDir,
     socketPath,
+    spawnAuthority,
     onAppStart: (appId: string) => log.info(`App started: ${appId}`),
     onAppStop: (appId: string, code: number | null) =>
       log.info(`App stopped: ${appId} (code: ${code})`),
