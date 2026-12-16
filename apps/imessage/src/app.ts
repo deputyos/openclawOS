@@ -7,6 +7,7 @@
 
 import { ChannelApp, type SendMessageParams, type MessageReceivedEvent } from "@openclawos/sdk/app";
 import type { PackageManifest } from "@openclawos/protocol";
+import { buildSendMessageArgs } from "./applescript.js";
 import type { IMessageAppConfig, IMessageMessageMeta } from "./config.js";
 
 import manifest from "../openclawos.manifest.json" with { type: "json" };
@@ -39,20 +40,13 @@ export class IMessageApp extends ChannelApp {
     }
 
     try {
-      // Use AppleScript to send message via Messages app
+      // Use AppleScript to send message via Messages app. The handle and text
+      // are passed as arguments to a fixed script, never spliced into it.
       const { execFile } = await import("node:child_process");
       const { promisify } = await import("node:util");
       const execFileAsync = promisify(execFile);
 
-      const script = `
-        tell application "Messages"
-          set targetService to 1st account whose service type = iMessage
-          set targetBuddy to participant "${handle}" of targetService
-          send "${params.content.replace(/"/g, '\\"')}" to targetBuddy
-        end tell
-      `;
-
-      await execFileAsync("osascript", ["-e", script]);
+      await execFileAsync("osascript", buildSendMessageArgs(handle, params.content));
       this.log.debug(`Sent message to ${handle}`);
     } catch (error) {
       this.log.error("Failed to send iMessage:", error);
