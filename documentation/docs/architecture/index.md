@@ -137,6 +137,8 @@ Process isolation provides several benefits:
 | **Resource Limits**   | Each app can have CPU/memory limits           |
 | **Language Agnostic** | Apps can be written in any language           |
 
+Apps run as the same OS user as the gateway. The supervisor confines them with the Node.js permission model (see [Process Supervision](./process-supervision.md#confinement)), which limits mistakes but is not a sandbox for untrusted code.
+
 ## Package Types
 
 OpenClawOS supports four package types:

@@ -1,0 +1,20 @@
+{
+  "id": "@openclawos/confinement-fixture",
+  "name": "Confinement Fixture",
+  "version": "0.0.0",
+  "description": "Test fixture: reports what the app process is allowed to do",
+  "type": "app",
+  "main": "index.mjs",
+  "protocol": {
+    "version": "1.0"
+  },
+  "capabilities": {
+    "resources": {
+      "env": [],
+      "fs": {
+        "read": ["/"],
+        "write": ["/"]
+      }
+    }
+  }
+}

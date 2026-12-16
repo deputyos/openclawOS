@@ -14,3 +14,13 @@ export {
   type SupervisorEvents,
 } from "./supervisor.js";
 export { SpawnAuthority, type SpawnTicket } from "./spawn-authority.js";
+
+export {
+  detectConfinementSupport,
+  planConfinement,
+  resolveCodeReadPaths,
+  type ConfinementGrants,
+  type ConfinementPlan,
+  type ConfinementSupport,
+  type PermissionModelMode,
+} from "./confinement.js";

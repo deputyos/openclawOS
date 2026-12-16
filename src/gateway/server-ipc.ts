@@ -81,6 +81,8 @@ export async function initIPCIntegration(
       appsDir: string;
       socketPath: string;
       spawnAuthority?: unknown;
+      permissionModel?: "enforce" | "off";
+      appDataDir?: string;
       onAppStart?: (appId: string) => void;
       onAppStop?: (appId: string, code: number | null) => void;
       onAppError?: (appId: string, error: Error) => void;
@@ -155,10 +157,19 @@ export async function initIPCIntegration(
 
   // Create supervisor
   const appsDir = path.join(workspaceDir, "apps");
+  // Apps are confined with the Node.js permission model unless the owner opts out.
+  const unconfined = process.env.OPENCLAWOS_UNCONFINED_APPS === "1";
+  if (unconfined) {
+    log.warn(
+      "OPENCLAWOS_UNCONFINED_APPS=1: apps run with this user's full filesystem and network access",
+    );
+  }
   const supervisor = new AppSupervisor({
     appsDir,
     socketPath,
     spawnAuthority,
+    permissionModel: unconfined ? "off" : "enforce",
+    appDataDir: path.join(stateDir, "app-data"),
     onAppStart: (appId: string) => log.info(`App started: ${appId}`),
     onAppStop: (appId: string, code: number | null) =>
       log.info(`App stopped: ${appId} (code: ${code})`),
