@@ -195,3 +195,5 @@ openclaw/
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.
+
+OpenClawOS is derived from [OpenClaw](https://github.com/openclaw/openclaw), which is MIT-licensed. The upstream copyright notice is kept in [LICENSE](LICENSE), as the MIT License requires.
