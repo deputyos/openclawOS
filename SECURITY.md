@@ -1,5 +1,11 @@
 # Security Policy
 
+## OpenClawOS (this repository)
+
+For issues in this repository, in particular the kernel, IPC server and process-isolated apps, report privately through GitHub: **[Report a vulnerability](https://github.com/deputyos/openclawOS/security/advisories/new)**. Issues that also affect upstream OpenClaw should be reported upstream as described below.
+
+## Upstream OpenClaw
+
 If you believe you've found a security issue in OpenClaw, please report it privately.
 
 ## Reporting
