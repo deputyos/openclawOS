@@ -2,6 +2,22 @@
 
 Docs: https://docs.openclaw.ai
 
+## [Unreleased]
+
+OpenClawOS changes. The `## YYYY.M.D` sections below are carried over from upstream OpenClaw.
+
+### Added
+
+- Kernel-based architecture: the gateway, agent runtime, memory and sessions run in a kernel, and channel apps run as separate processes connected over a Unix-socket IPC server.
+
+### Changed
+
+- The npm package is published as `openclawos` (renamed from `openclaw` to avoid a name collision).
+
+### Security
+
+- Hardening of the kernel's app isolation (app registration, config access and process permissions) and of the iMessage channel.
+
 ## 2026.2.15 (Unreleased)
 
 ### Changes
